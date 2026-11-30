@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="he">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  :root { --accent: #1a73e8; --bg:#f2f4f7; --card:#fff; --text:#222; --muted:#777; --line:#e6e8ec; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family: Arial, Helvetica, sans-serif; font-size:15px; }
+  header { background:var(--accent); color:#fff; padding:14px 18px; display:flex; align-items:center; justify-content:space-between; }
+  header h1 { font-size:18px; margin:0; }
+  header button { background:rgba(255,255,255,.18); color:#fff; border:0; padding:6px 12px; border-radius:6px; cursor:pointer; }
+  main { max-width:680px; margin:0 auto; padding:16px 12px 40px; }
+  .card { background:var(--card); border-radius:12px; padding:18px; box-shadow:0 1px 4px rgba(0,0,0,.06); margin-bottom:12px; }
+  .tabs { display:flex; gap:6px; margin-bottom:12px; overflow-x:auto; }
+  .tabs button { flex:1; min-width:90px; padding:10px; border:0; border-radius:10px; background:#fff; cursor:pointer; font-size:14px; color:var(--muted); }
+  .tabs button.on { background:var(--accent); color:#fff; font-weight:bold; }
+  label { display:block; font-size:13px; color:var(--muted); margin:12px 0 4px; }
+  input, select, textarea { width:100%; padding:10px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; }
+  textarea { resize:vertical; min-height:80px; }
+  .btn { display:inline-block; border:0; border-radius:8px; padding:10px 18px; font:inherit; font-weight:bold; cursor:pointer; background:var(--accent); color:#fff; text-decoration:none; }
+  .btn.light { background:#eef2f8; color:#333; font-weight:normal; }
+  .btn.danger { background:#fdecea; color:#c62828; font-weight:normal; }
+  .btn.small { padding:7px 12px; font-size:13px; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .msg { padding:10px 12px; border-radius:8px; margin-top:12px; font-size:14px; display:none; }
+  .msg.ok { background:#e8f5e9; color:#1b5e20; display:block; }
+  .msg.err { background:#fdecea; color:#b71c1c; display:block; }
+  .item { border-bottom:1px solid var(--line); padding:12px 0; }
+  .item:last-child { border-bottom:0; }
+  .who { font-weight:bold; font-size:16px; }
+  .sub { color:var(--muted); font-size:13px; margin-top:2px; }
+  .ltr { direction:ltr; unicode-bidi:embed; }
+  audio { width:100%; margin-top:8px; }
+  .empty { color:var(--muted); text-align:center; padding:24px 0; }
+  .switch { display:flex; align-items:center; gap:8px; margin-top:12px; }
+  .switch input { width:auto; }
+  .hint { font-size:12px; color:var(--muted); margin-top:4px; }
+  .hidden { display:none !important; }
+  .badge { display:inline-block; font-size:11px; padding:2px 8px; border-radius:10px; background:#eef2f8; color:#555; margin-right:6px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📞 התא הקולי שלי</h1>
+  <button id="logoutBtn" class="hidden" onclick="logout()">יציאה</button>
+</header>
+
+<main>
+  <!-- ===== כניסה ===== -->
+  <section id="login" class="card">
+    <div id="step1">
+      <label>מספר הנייד שלך</label>
+      <input id="loginPhone" class="ltr" inputmode="tel" placeholder="05XXXXXXXX">
+      <div style="margin-top:14px"><button class="btn" onclick="requestCode()">שלח לי קוד למייל</button></div>
+    </div>
+    <div id="step2" class="hidden">
+      <label>הקוד שקיבלת במייל</label>
+      <input id="loginCode" class="ltr" inputmode="numeric" maxlength="6" placeholder="------">
+      <div class="row" style="margin-top:14px">
+        <button class="btn" onclick="verify()">כניסה</button>
+        <button class="btn light" onclick="showStep(1)">חזרה</button>
+      </div>
+    </div>
+    <div id="loginMsg" class="msg"></div>
+  </section>
+
+  <!-- ===== אזור אישי ===== -->
+  <section id="app" class="hidden">
+    <div class="tabs">
+      <button data-tab="messages" class="on" onclick="tab('messages')">🎙️ הודעות</button>
+      <button data-tab="history" onclick="tab('history')">🕒 היסטוריה</button>
+      <button data-tab="contacts" onclick="tab('contacts')">👥 אנשי קשר</button>
+      <button data-tab="settings" onclick="tab('settings')">⚙️ הגדרות</button>
+      <button data-tab="setup" onclick="tab('setup')">📲 הפעלה</button>
+    </div>
+
+    <div id="tab-messages" class="card">
+      <div class="row" style="justify-content:space-between">
+        <b>ההודעות בתא</b>
+        <button class="btn light small" onclick="loadMessages()">רענון</button>
+      </div>
+      <div id="messagesList"><div class="empty">טוען...</div></div>
+    </div>
+
+    <div id="tab-history" class="card hidden">
+      <b>50 השיחות וההודעות האחרונות</b>
+      <div id="historyList"><div class="empty">טוען...</div></div>
+    </div>
+
+    <div id="tab-contacts" class="hidden">
+      <div class="card">
+        <b>הוספת איש קשר</b>
+        <div class="row" style="margin-top:10px">
+          <input id="cName" placeholder="שם" style="flex:2">
+          <input id="cPhone" class="ltr" inputmode="tel" placeholder="05XXXXXXXX" style="flex:2">
+          <button class="btn" onclick="saveContact()">הוספה</button>
+        </div>
+        <label style="margin-top:18px">ייבוא מקובץ</label>
+        <input type="file" id="cFile" accept=".vcf,.csv,text/vcard,text/csv" onchange="importContacts(this)">
+        <div class="hint">vCard (.vcf), למשל ייצוא אנשי קשר מהטלפון, או CSV מ-Google Contacts. מספר שכבר קיים יקבל את השם החדש.</div>
+        <div id="contactsMsg" class="msg"></div>
+      </div>
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <b>אנשי הקשר שלי <span id="cCount" class="badge"></span></b>
+        </div>
+        <input id="cSearch" placeholder="חיפוש..." oninput="renderContacts()" style="margin-top:10px">
+        <div id="contactsList"><div class="empty">טוען...</div></div>
+      </div>
+    </div>
+
+    <div id="tab-setup" class="hidden"></div>
+
+    <div id="tab-settings" class="card hidden">
+      <b>ההגדרות שלי</b>
+      <div class="switch"><input type="checkbox" id="sActive"><span>התא פעיל (שליחת מיילים)</span></div>
+
+      <label>מייל ראשי</label>
+      <input id="sEmail" class="ltr" type="email">
+      <label>מייל נוסף שיקבל עותק (לא חובה)</label>
+      <input id="sEmail2" class="ltr" type="email">
+
+      <label>התראה על שיחה שלא נענתה</label>
+      <select id="sMissed"></select>
+      <div class="hint">"רק אם לא הושארה הודעה": ההתראה נשלחת כ-3 דקות אחרי השיחה, אם המתקשר לא השאיר הודעה.</div>
+      <label>מייל להתראות (אם ריק - המייל הראשי)</label>
+      <input id="sAlertEmail" class="ltr" type="email">
+
+      <label>נוסח הודעת הפתיחה</label>
+      <textarea id="sGreeting" maxlength="500"></textarea>
+      <div class="hint" id="sDefault"></div>
+
+      <div style="margin-top:16px"><button class="btn" onclick="saveProfile()">שמירה</button></div>
+      <div id="settingsMsg" class="msg"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+  // ============================================================
+  // אם הקובץ הזה מאוחסן ב-GitHub Pages (או בכל מקום אחר מחוץ ל-Google),
+  // הדבק כאן את כתובת ה-Web App (מסתיימת ב-/exec). כשהדף נפתח מ-Google - אפשר להשאיר ריק.
+  const API_URL = 'https://script.google.com/macros/s/AKfycbyPKGSzUvmXvbGFq667Ar_Nj6mx9bnolymqvLavKJ9s2HH1W4_pgWI8tSbDEPtiXBfn/exec';
+  // ============================================================
+
+  // ---------- תשתית ----------
+  let SESSION = null, PROFILE = null, CONTACTS = [];
+  const $ = id => document.getElementById(id);
+  const store = {
+    get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} },
+  };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  const IN_GOOGLE = !!(window.google && google.script && google.script.run);
+
+  function call(fn, ...args) {
+    const p = IN_GOOGLE
+      ? new Promise((resolve, reject) => google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn](...args))
+      : fetch(API_URL, { method: 'POST', body: JSON.stringify({ fn, args }) })   // text/plain: בלי בקשת preflight
+          .then(r => r.json())
+          .then(o => { if (!o.ok) throw new Error(o.error); return o.result; });
+    return p.catch(err => {
+      if (String(err && err.message).includes('SESSION_EXPIRED')) logout(true);
+      throw err;
+    });
+  }
+
+  function show(el, text, ok) { el.className = 'msg ' + (ok ? 'ok' : 'err'); el.textContent = text; }
+  function fmtDur(s) { s = Number(s) || 0; if (!s) return ''; const m = Math.floor(s / 60); return m ? m + ':' + String(s % 60).padStart(2, '0') + ' דק׳' : s + ' שנ׳'; }
+
+  // ---------- כניסה ----------
+  function showStep(n) { $('step1').classList.toggle('hidden', n !== 1); $('step2').classList.toggle('hidden', n !== 2); }
+
+  async function requestCode() {
+    const phone = $('loginPhone').value.trim();
+    if (!phone) return show($('loginMsg'), 'נא להזין מספר', false);
+    show($('loginMsg'), 'שולח...', true);
+    try {
+      const r = await call('pa_requestCode', phone);
+      show($('loginMsg'), r.msg, r.ok);
+      if (r.ok) { showStep(2); $('loginCode').focus(); }
+    } catch (e) { show($('loginMsg'), e.message, false); }
+  }
+
+  async function verify() {
+    try {
+      SESSION = await call('pa_verify', $('loginPhone').value.trim(), $('loginCode').value.trim());
+      store.set('vm_session', SESSION);
+      enterApp();
+    } catch (e) { show($('loginMsg'), e.message, false); }
+  }
+
+  function logout(expired) {
+    if (SESSION && !expired) call('pa_logout', SESSION).catch(() => {});
+    SESSION = null; store.set('vm_session', null);
+    $('app').classList.add('hidden'); $('logoutBtn').classList.add('hidden');
+    $('login').classList.remove('hidden'); showStep(1);
+    if (expired) show($('loginMsg'), 'פג תוקף הכניסה, נא להיכנס שוב', false);
+  }
+
+  async function enterApp() {
+    try { PROFILE = await call('pa_getProfile', SESSION); } catch (e) { return; }
+    $('login').classList.add('hidden'); $('app').classList.remove('hidden'); $('logoutBtn').classList.remove('hidden');
+    document.querySelector('header h1').textContent = '📞 ' + (PROFILE.name ? 'שלום ' + PROFILE.name : 'התא הקולי שלי');
+    fillSettings(); tab('messages');
+  }
+
+  // ---------- לשוניות ----------
+  function tab(name) {
+    document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
+    ['messages', 'history', 'contacts', 'settings', 'setup'].forEach(t => $('tab-' + t).classList.toggle('hidden', t !== name));
+    if (name === 'messages') loadMessages();
+    if (name === 'history') loadHistory();
+    if (name === 'contacts') loadContacts();
+    if (name === 'setup') renderSetup();
+  }
+
+  // ---------- הוראות הפעלה (הפניית שיחות) ----------
+  function renderSetup() {
+    const n = PROFILE.vmNumber;
+    if (!n) { $('tab-setup').innerHTML = '<div class="card empty">מספר התא הקולי עוד לא הוגדר. פנה למנהל המערכת.</div>'; return; }
+    const pretty = n.replace(/^(\d{3})(\d{3})(\d{4})$/, '$1-$2-$3');
+    const code = (c, title, desc) => `
+      <div class="item">
+        <div class="who">${title}</div>
+        <div class="sub">${desc}</div>
+        <div class="row" style="margin-top:8px">
+          <code class="ltr" style="font-size:18px;background:#f6f8fb;padding:6px 10px;border-radius:6px">${esc(c)}</code>
+          <a class="btn small" href="tel:${encodeURIComponent(c)}">📞 חיוג</a>
+          <button class="btn light small" onclick="copyText('${esc(c)}', this)">העתקה</button>
+        </div>
+      </div>`;
+    $('tab-setup').innerHTML = `
+      <div class="card">
+        <b>איך מפעילים את התא הקולי?</b>
+        <p class="sub" style="font-size:14px;line-height:1.6">
+          מגדירים בנייד <b>הפניית שיחות</b> למספר התא הקולי: <b class="ltr">${pretty}</b>.<br>
+          חשוב: ההפניה צריכה להיות מהמספר הרשום אצלנו (<span class="ltr">${esc(PROFILE.phone)}</span>). לפי המספר הזה המערכת יודעת שזה התא שלך.<br>
+          הדרך הקלה: מחייגים את הקוד מהנייד, כמו שמחייגים מספר רגיל. אחרי כמה שניות תופיע הודעה שההפניה הופעלה.
+        </p>
+      </div>
+
+      <div class="card">
+        <b>✅ מומלץ: הפעלה בפעם אחת</b>
+        ${code('*004*' + n + '#', 'כל המצבים: לא עונה, תפוס ולא זמין', 'קוד אחד שמפעיל את שלוש ההפניות ביחד.')}
+      </div>
+
+      <div class="card">
+        <b>או כל מצב בנפרד</b>
+        ${code('*61*' + n + '#', 'כשלא עונים', 'אחרי כמה צלצולים השיחה עוברת לתא.')}
+        ${code('*61*' + n + '**20#', 'כשלא עונים, עם זמן המתנה', 'המספר בסוף (20) הוא שניות לפני ההעברה. אפשר לשנות לכל ערך בין 5 ל-30.')}
+        ${code('*67*' + n + '#', 'כשהקו תפוס', 'כשאתה באמצע שיחה.')}
+        ${code('*62*' + n + '#', 'כשהמכשיר כבוי או בלי קליטה', 'מתאים למקומות בלי קליטה.')}
+      </div>
+
+      <div class="card">
+        <b>✈️ בחו״ל או כשלא רוצים לקבל שיחות בכלל</b>
+        ${code('*21*' + n + '#', 'כל השיחות ישר לתא', 'הטלפון לא יצלצל בכלל. כשרוצים להחזיר את המצב הרגיל, מבטלים עם הקוד שבהמשך.')}
+        <p class="sub" style="font-size:13px;line-height:1.6">בחו״ל, הפניה במצב "לא עונה" או "תפוס" עלולה להיות כרוכה בעלות נדידה, כי השיחה מגיעה קודם אליך לחו״ל. מומלץ להפעיל לפני הנסיעה את "כל השיחות ישר לתא", ולבדוק עם חברת הסלולר.</p>
+      </div>
+
+      <div class="card">
+        <b>ביטול ובדיקה</b>
+        ${code('##004#', 'ביטול כל ההפניות המותנות', 'לא עונה, תפוס ולא זמין.')}
+        ${code('##21#', 'ביטול "כל השיחות ישר לתא"', '')}
+        ${code('*#61#', 'בדיקה לאן מופנות השיחות כשלא עונים', '')}
+      </div>
+
+      <div class="card">
+        <b>דרך התפריט במכשיר</b>
+        <p class="sub" style="font-size:14px;line-height:1.7">
+          <b>אנדרואיד:</b> אפליקציית הטלפון ← ⋮ ← הגדרות ← שירותים נוספים / חשבונות שיחה ← העברת שיחות. בוחרים "כשתפוס", "כשאין מענה" ו"כשלא ניתן להשיג" ומזינים את <span class="ltr">${pretty}</span>.<br>
+          <b>אייפון:</b> בתפריט של אייפון יש רק "העבר את כל השיחות". להפניה כשלא עונים או כשתפוס צריך להשתמש בקודים שלמעלה. באייפון לא תמיד אפשר לחייג קוד בלחיצה מהדף, אז מעתיקים אותו ומדביקים בחייגן.
+        </p>
+        <p class="sub" style="font-size:13px">הקודים הם קודים רגילים של רשתות סלולר. אם הקוד לא עובד אצלך, אפשר לבקש מחברת הסלולר להפעיל "הפניית שיחות מותנית" למספר התא הקולי.</p>
+      </div>
+
+      <div class="card">
+        <b>בדיקה</b>
+        <p class="sub" style="font-size:14px;line-height:1.6">התקשר לעצמך ממכשיר אחר ואל תענה. אתה אמור לשמוע את הודעת הפתיחה שלך, ואחרי שתשאיר הודעה היא תופיע בלשונית "הודעות" ותגיע במייל.</p>
+      </div>`;
+  }
+
+  function copyText(t, btn) {
+    const done = () => { const o = btn.textContent; btn.textContent = 'הועתק ✓'; setTimeout(() => btn.textContent = o, 1500); };
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, () => fallbackCopy(t, done));
+    else fallbackCopy(t, done);
+  }
+  function fallbackCopy(t, done) {
+    const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) {} ta.remove();
+  }
+
+  // ---------- הודעות ----------
+  async function loadMessages() {
+    $('messagesList').innerHTML = '<div class="empty">טוען...</div>';
+    try {
+      const list = await call('pa_listMessages', SESSION);
+      if (!list.length) { $('messagesList').innerHTML = '<div class="empty">אין הודעות בתא 🎉</div>'; return; }
+      $('messagesList').innerHTML = list.map(m => `
+        <div class="item" id="m-${esc(m.name)}">
+          <div class="who">${esc(m.callerName || m.callerLabel)}</div>
+          <div class="sub">${m.callerName ? '<span class="ltr">' + esc(m.callerLabel) + '</span> · ' : ''}${esc(m.date)}${m.duration ? ' · ' + fmtDur(m.duration) : ''}</div>
+          <div class="row" style="margin-top:8px">
+            <button class="btn small" onclick="play('${esc(m.name)}', this)">▶ השמעה</button>
+            <button class="btn light small" onclick="download('${esc(m.name)}', '${esc(m.callerName || m.caller || 'חסוי')}', this)">⬇ הורדה</button>
+            ${m.caller ? `<a class="btn light small" href="tel:${esc(m.caller)}">📞 חזרה</a>` : ''}
+            ${m.caller && !m.callerName ? `<button class="btn light small" onclick="quickAdd('${esc(m.caller)}')">👤 שמירה</button>` : ''}
+            <button class="btn danger small" onclick="del('${esc(m.name)}')">🗑</button>
+          </div>
+          <div class="player"></div>
+        </div>`).join('');
+    } catch (e) { $('messagesList').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+  }
+
+  const audioCache = {};
+  async function getAudioUrl(name) {
+    if (audioCache[name]) return audioCache[name];
+    const b64 = await call('pa_getAudio', SESSION, name);
+    const bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return audioCache[name] = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
+  }
+
+  async function play(name, btn) {
+    const box = btn.closest('.item').querySelector('.player');
+    btn.disabled = true; btn.textContent = 'טוען...';
+    try {
+      box.innerHTML = `<audio controls autoplay src="${await getAudioUrl(name)}"></audio>`;
+    } catch (e) { box.innerHTML = '<div class="sub">' + esc(e.message) + '</div>'; }
+    btn.disabled = false; btn.textContent = '▶ השמעה';
+  }
+
+  async function download(name, who, btn) {
+    btn.disabled = true;
+    try {
+      const a = document.createElement('a');
+      a.href = await getAudioUrl(name); a.download = 'הודעה-' + who + '-' + name;
+      document.body.appendChild(a); a.click(); a.remove();
+    } catch (e) { alert(e.message); }
+    btn.disabled = false;
+  }
+
+  async function del(name) {
+    if (!confirm('למחוק את ההודעה לצמיתות?')) return;
+    try { await call('pa_deleteMessage', SESSION, name); const el = $('m-' + name); if (el) el.remove(); }
+    catch (e) { alert(e.message); }
+  }
+
+  function quickAdd(phone) { tab('contacts'); $('cPhone').value = phone; $('cName').focus(); }
+
+  // ---------- היסטוריה ----------
+  async function loadHistory() {
+    $('historyList').innerHTML = '<div class="empty">טוען...</div>';
+    try {
+      const list = await call('pa_getHistory', SESSION);
+      $('historyList').innerHTML = list.length ? list.map(h => `
+        <div class="item">
+          <div class="who">${esc(h.callerName || h.callerLabel)} <span class="badge">${esc(h.type)}</span></div>
+          <div class="sub">${h.callerName ? '<span class="ltr">' + esc(h.callerLabel) + '</span> · ' : ''}${esc(h.date)}${h.seconds ? ' · ' + fmtDur(h.seconds) : ''}</div>
+        </div>`).join('') : '<div class="empty">אין עדיין היסטוריה</div>';
+    } catch (e) { $('historyList').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+  }
+
+  // ---------- אנשי קשר ----------
+  async function loadContacts() {
+    try { CONTACTS = await call('pa_getContacts', SESSION); renderContacts(); }
+    catch (e) { $('contactsList').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+  }
+
+  function renderContacts() {
+    const q = $('cSearch').value.trim();
+    const list = CONTACTS.filter(c => !q || c.name.includes(q) || c.phone.includes(q.replace(/\D/g, '') || '~'));
+    $('cCount').textContent = CONTACTS.length;
+    $('contactsList').innerHTML = list.length ? list.map(c => `
+      <div class="item row" style="justify-content:space-between">
+        <div><div class="who">${esc(c.name)}</div><div class="sub ltr">${esc(c.label)}</div></div>
+        <div class="row">
+          <button class="btn light small" onclick="editContact('${esc(c.phone)}')">✏️</button>
+          <button class="btn danger small" onclick="deleteContact('${esc(c.phone)}')">🗑</button>
+        </div>
+      </div>`).join('') : '<div class="empty">' + (CONTACTS.length ? 'אין תוצאות' : 'אין עדיין אנשי קשר') + '</div>';
+  }
+
+  function editContact(phone) {
+    const c = CONTACTS.find(c => c.phone === phone);
+    $('cPhone').value = phone; $('cName').value = c ? c.name : ''; $('cName').focus();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  async function saveContact() {
+    try {
+      const r = await call('pa_saveContact', SESSION, $('cPhone').value, $('cName').value);
+      show($('contactsMsg'), r, true); $('cPhone').value = ''; $('cName').value = ''; loadContacts();
+    } catch (e) { show($('contactsMsg'), e.message, false); }
+  }
+
+  async function deleteContact(phone) {
+    if (!confirm('למחוק את איש הקשר?')) return;
+    try { await call('pa_deleteContact', SESSION, phone); loadContacts(); } catch (e) { alert(e.message); }
+  }
+
+  function importContacts(input) {
+    const file = input.files[0]; if (!file) return;
+    show($('contactsMsg'), 'מייבא...', true);
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try { show($('contactsMsg'), await call('pa_importContacts', SESSION, reader.result), true); loadContacts(); }
+      catch (e) { show($('contactsMsg'), e.message, false); }
+      input.value = '';
+    };
+    reader.readAsText(file, 'UTF-8');
+  }
+
+  // ---------- הגדרות ----------
+  function fillSettings() {
+    $('sActive').checked = PROFILE.active;
+    $('sEmail').value = PROFILE.email; $('sEmail2').value = PROFILE.email2;
+    $('sMissed').innerHTML = PROFILE.modes.map(m => `<option ${m === PROFILE.missed ? 'selected' : ''}>${esc(m)}</option>`).join('');
+    $('sAlertEmail').value = PROFILE.alertEmail;
+    $('sGreeting').value = PROFILE.greeting;
+    $('sGreeting').placeholder = PROFILE.defaultGreeting;
+    $('sDefault').textContent = 'אם ריק, יושמע הנוסח הרגיל: ' + PROFILE.defaultGreeting;
+  }
+
+  async function saveProfile() {
+    const d = {
+      active: $('sActive').checked, email: $('sEmail').value, email2: $('sEmail2').value,
+      missed: $('sMissed').value, alertEmail: $('sAlertEmail').value, greeting: $('sGreeting').value,
+    };
+    show($('settingsMsg'), 'שומר...', true);
+    try { show($('settingsMsg'), await call('pa_saveProfile', SESSION, d), true); PROFILE = await call('pa_getProfile', SESSION); }
+    catch (e) { show($('settingsMsg'), e.message, false); }
+  }
+
+  // ---------- התחלה ----------
+  if (!IN_GOOGLE && !API_URL) {
+    document.querySelector('main').innerHTML = '<div class="card">חסרה כתובת ה-Web App בקובץ (API_URL).</div>';
+    throw new Error('API_URL missing');
+  }
+  call('pa_config').then(c => {
+    document.documentElement.style.setProperty('--accent', c.accent);
+    if (c.title) document.title = c.title;
+  }).catch(() => {});
+  $('loginCode').addEventListener('keydown', e => { if (e.key === 'Enter') verify(); });
+  $('loginPhone').addEventListener('keydown', e => { if (e.key === 'Enter') requestCode(); });
+  SESSION = store.get('vm_session');
+  if (SESSION) enterApp();
+</script>
+</body>
+</html>
